@@ -37,20 +37,17 @@ export default function App() {
     setContent(text)
   }
 
-  const createNote = async () => {
-    const title = prompt('Note title:')
-    if (!title?.trim()) return
+  const createNote = async (title: string) => {
     try {
-      const meta = await window.vault.create(title.trim())
+      const meta = await window.vault.create(title)
       await refresh()
       openNote(meta.id)
     } catch (e: any) {
-      alert(e.message)
+      console.error(e.message)
     }
   }
 
   const deleteNote = async (id: string) => {
-    if (!confirm('Delete this note?')) return
     await window.vault.delete(id)
     if (activeNote === id) {
       setActiveNote(null)
@@ -69,6 +66,8 @@ export default function App() {
         onDelete={deleteNote}
         onSearchToggle={() => setView(v => v === 'search' ? 'editor' : 'search')}
         onChatToggle={() => setView(v => v === 'chat' ? 'editor' : 'chat')}
+        searchActive={view === 'search'}
+        chatActive={view === 'chat'}
       />
       <main className="main">
         {view === 'search' ? (
@@ -79,7 +78,8 @@ export default function App() {
           <Editor content={content} onSave={saveNote} />
         ) : (
           <div className="empty-state">
-            <p>select a note or create one</p>
+            <div className="empty-icon">📝</div>
+            <p>create a note to get started</p>
           </div>
         )}
       </main>
