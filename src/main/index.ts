@@ -1,9 +1,12 @@
 import { app, BrowserWindow, ipcMain } from 'electron'
 import path from 'path'
 import { VaultStore } from './vault'
+import { ollamaChat, ollamaHealthCheck } from './ollama'
+import { watchVault } from './watcher'
 
 let win: BrowserWindow | null = null
-const vault = new VaultStore(path.join(app.getPath('documents'), 'SmartNotes'))
+const vaultDir = path.join(app.getPath('documents'), 'SmartNotes')
+const vault = new VaultStore(vaultDir)
 
 function createWindow() {
   win = new BrowserWindow({
@@ -30,6 +33,7 @@ app.whenReady().then(() => {
   vault.init()
   registerIPC()
   createWindow()
+  watchVault(vaultDir, win)
 })
 
 app.on('window-all-closed', () => {
@@ -46,4 +50,29 @@ function registerIPC() {
   ipcMain.handle('vault:write', (_, id: string, content: string) => vault.writeNote(id, content))
   ipcMain.handle('vault:delete', (_, id: string) => vault.deleteNote(id))
   ipcMain.handle('vault:create', (_, title: string) => vault.createNote(title))
+
+  ipcMain.handle('ollama:health', () => ollamaHealthCheck())
+  ipcMain.handle('ollama:ask', async (_, question: string) => {
+    const notes = vault.listNotes()
+    let context = ''
+    for (const n of notes.slice(0, 10)) {
+      const text = vault.readNote(n.id)
+      if (text.trim()) context += `--- ${n.title} ---\n${text}\n\n`
+    }
+
+    if (!context.trim()) return 'no notes to search through yet. create some notes first.'
+
+    const messages = [
+      {
+        role: 'system' as const,
+        content: 'You answer questions based on the user\'s notes. Be concise. If the notes don\'t contain relevant info, say so.',
+      },
+      {
+        role: 'user' as const,
+        content: `My notes:\n\n${context}\n\nQuestion: ${question}`,
+      },
+    ]
+
+    return ollamaChat('mistral', messages)
+  })
 }

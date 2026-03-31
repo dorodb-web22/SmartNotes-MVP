@@ -7,14 +7,16 @@ interface Props {
   onCreate: () => void
   onDelete: (id: string) => void
   onSearchToggle: () => void
+  onChatToggle: () => void
 }
 
-export function Sidebar({ notes, activeNote, onSelect, onCreate, onDelete, onSearchToggle }: Props) {
+export function Sidebar({ notes, activeNote, onSelect, onCreate, onDelete, onSearchToggle, onChatToggle }: Props) {
   return (
     <aside className="sidebar">
       <div className="sidebar-header">
         <h1>SmartNotes</h1>
         <div className="sidebar-actions">
+          <button onClick={onChatToggle} title="Ask AI" className="icon-btn">✦</button>
           <button onClick={onSearchToggle} title="Search" className="icon-btn">⌕</button>
           <button onClick={onCreate} title="New note" className="icon-btn">+</button>
         </div>

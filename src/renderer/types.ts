@@ -12,6 +12,11 @@ declare global {
       write: (id: string, content: string) => Promise<void>
       delete: (id: string) => Promise<void>
       create: (title: string) => Promise<NoteMeta>
+      onChange: (cb: (data: { event: string; id: string }) => void) => void
+    }
+    ai: {
+      health: () => Promise<boolean>
+      ask: (question: string) => Promise<string>
     }
   }
 }

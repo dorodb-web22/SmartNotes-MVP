@@ -2,13 +2,16 @@ import { useState, useEffect, useCallback } from 'react'
 import { Sidebar } from './components/Sidebar'
 import { Editor } from './components/Editor'
 import { SearchPanel } from './components/SearchPanel'
+import { ChatPanel } from './components/ChatPanel'
 import type { NoteMeta } from './types'
+
+type View = 'editor' | 'search' | 'chat'
 
 export default function App() {
   const [notes, setNotes] = useState<NoteMeta[]>([])
   const [activeNote, setActiveNote] = useState<string | null>(null)
   const [content, setContent] = useState('')
-  const [showSearch, setShowSearch] = useState(false)
+  const [view, setView] = useState<View>('editor')
 
   const refresh = useCallback(async () => {
     const list = await window.vault.list()
@@ -17,11 +20,15 @@ export default function App() {
 
   useEffect(() => { refresh() }, [refresh])
 
+  useEffect(() => {
+    window.vault.onChange(() => refresh())
+  }, [refresh])
+
   const openNote = async (id: string) => {
     const text = await window.vault.read(id)
     setActiveNote(id)
     setContent(text)
-    setShowSearch(false)
+    setView('editor')
   }
 
   const saveNote = async (text: string) => {
@@ -60,11 +67,14 @@ export default function App() {
         onSelect={openNote}
         onCreate={createNote}
         onDelete={deleteNote}
-        onSearchToggle={() => setShowSearch(s => !s)}
+        onSearchToggle={() => setView(v => v === 'search' ? 'editor' : 'search')}
+        onChatToggle={() => setView(v => v === 'chat' ? 'editor' : 'chat')}
       />
       <main className="main">
-        {showSearch ? (
+        {view === 'search' ? (
           <SearchPanel onOpenNote={openNote} />
+        ) : view === 'chat' ? (
+          <ChatPanel />
         ) : activeNote ? (
           <Editor content={content} onSave={saveNote} />
         ) : (
